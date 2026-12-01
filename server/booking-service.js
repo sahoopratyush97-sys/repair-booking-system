@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { db } from './db.js';
+import { db, seedAppointments } from './db.js';
 
 export const SERVICES = Object.freeze({
   phone: { id: 'phone', name: 'Phone diagnosis', pricePaise: 29900, durationMinutes: 30, priceLabel: '₹299' },
@@ -26,6 +26,7 @@ function toPublicBooking(row) {
 }
 
 export function listAvailability(from = nowIso()) {
+  seedAppointments();
   return db.prepare(`
     SELECT a.id, a.starts_at FROM appointments a
     LEFT JOIN bookings b ON b.appointment_id = a.id AND b.status = 'confirmed'

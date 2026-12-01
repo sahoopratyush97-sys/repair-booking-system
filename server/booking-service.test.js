@@ -28,6 +28,13 @@ test('seeds six future appointments and only one customer can claim a slot', () 
   assert.equal(listAvailability().some(x => x.id === slot), false);
 });
 
+test('replenishes the rolling appointment window without duplicating slots', () => {
+  const nextWindow = new Date(Date.now() + 10 * 86400000);
+  assert.equal(seedAppointments(nextWindow).inserted, 6);
+  assert.equal(seedAppointments(nextWindow).inserted, 0);
+  assert.equal(listAvailability(nextWindow.toISOString()).length, 6);
+});
+
 
 test('two independent workers racing for the same final appointment produce exactly one booking', async () => {
   const slot = listAvailability()[0].id;

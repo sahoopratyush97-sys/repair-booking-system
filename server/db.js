@@ -40,14 +40,13 @@ db.exec(`
 `);
 
 export function seedAppointments(now = new Date()) {
-  const count = db.prepare('SELECT COUNT(*) AS count FROM appointments').get().count;
-  if (count > 0) return { inserted: 0, existing: count };
-  const insert = db.prepare('INSERT INTO appointments (id, starts_at, created_at) VALUES (?, ?, ?)');
+  const insert = db.prepare('INSERT OR IGNORE INTO appointments (id, starts_at, created_at) VALUES (?, ?, ?)');
   const slots = [
     [1, '10:00'], [1, '14:00'], [2, '11:00'],
     [2, '15:00'], [3, '10:30'], [3, '14:30']
   ];
   const today = new Date(now);
+  let inserted = 0;
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
   });
@@ -62,7 +61,8 @@ export function seedAppointments(now = new Date()) {
     const dateText = `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}-${String(date.getUTCDate()).padStart(2,'0')}`;
     const [hour, minute] = time.split(':').map(Number);
     const instant = new Date(`${dateText}T${time}:00+05:30`).toISOString();
-    insert.run(`slot-${offset}-${time.replace(':','')}`, instant, createdAt);
+    inserted += insert.run(`slot-${dateText}-${time.replace(':','')}`, instant, createdAt).changes;
   }
-  return { inserted: slots.length, existing: 0 };
+  const existing = slots.length - inserted;
+  return { inserted, existing };
 }

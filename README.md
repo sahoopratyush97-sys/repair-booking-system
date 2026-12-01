@@ -32,7 +32,7 @@ Then open <http://localhost:4000>.
 ### Useful commands
 
 ```bash
-npm run seed       # seeds six appointments only when the appointment table is empty
+npm run seed       # ensures the next three days have appointment slots
 npm test           # automated service and concurrency tests
 npm run build      # production frontend build
 ```
@@ -61,7 +61,7 @@ Instrument the funnel at service selection, availability view, slot selection, f
 
 ## Architecture and data model
 
-- `appointments`: stable slot ID, actual ISO-8601 UTC instant, creation timestamp. Six slots are seeded on first setup across the next three calendar days, with non-overlapping start times. Display formatting always uses `Asia/Kolkata`.
+- `appointments`: date-specific slot ID, actual ISO-8601 UTC instant, creation timestamp. Six slots are ensured across the next three calendar days at startup and whenever availability is requested, so the schedule rolls forward as dates pass. Display formatting always uses `Asia/Kolkata`.
 - `bookings`: appointment foreign key, service ID, customer name/email, server-derived price in paise and duration, status, SHA-256 hash of the private token, created/cancelled timestamps. a partial unique index on `appointment_id` for `status = confirmed` is the final integrity guard across both services. Cancelled history can remain while the released slot is booked again.
 - `idempotency_keys`: client-generated UUID, canonical request hash, booking reference, the original access token (needed to reproduce the same private URL if the original response was lost), timestamp. This table is server-side only and never returned in public API responses.
 
@@ -116,7 +116,7 @@ Do not record real customer details or publish a private token.
 
 ## Assumptions and scope
 
-- Appointment slots are fixed seed data, not a live calendar. They are generated relative to the shop's current calendar date on first database setup.
+- Appointment slots are a rolling fixed schedule, not a live calendar. Three days of slots are generated relative to the shop's current calendar date at startup and when availability is requested. No additional slots are added to dates that are already fully booked.
 - Each slot is a single 30-minute appointment for one shared technician; the database uniqueness rule applies across both services.
 - No payment, email/SMS delivery, admin dashboard, live calendar integration, multiple technicians, or account system is implemented, matching the brief.
 - Cancellation is allowed only while the appointment is in the future and has no fee.
